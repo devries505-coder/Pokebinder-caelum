@@ -1,1168 +1,306 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>PokéVault Binder</title>
-<style>
-  :root {
-    --bg: #0b1020;
-    --card: #131a2e;
-    --card-2: #19223c;
-    --border: #263253;
-    --text: #eef2ff;
-    --muted: #94a3b8;
-    --gold: #f5b942;
-    --gold-dark: #d99b1e;
-    --green: #34d399;
-    --blue: #60a5fa;
-    --blue-dark: #3b82f6;
-    --danger: #f87171;
-  }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-  .app {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 14px 12px 92px;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
-  }
-  .logo {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: linear-gradient(145deg, #273252, #12182b);
-    border: 2px solid var(--gold);
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-  }
-  .logo svg { width: 24px; height: 24px; stroke: var(--gold); }
-  h1 {
-    margin: 0;
-    font-size: 1.35rem;
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-  }
-  h1 span { color: var(--gold); }
-  .subtitle {
-    margin: 3px 0 0;
-    font-size: 0.78rem;
-    color: var(--muted);
-  }
-
-  .action-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .currency-toggle {
-    display: inline-flex;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 3px;
-    flex-shrink: 0;
-  }
-  .currency-toggle button {
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    font-weight: 700;
-    font-size: 0.8rem;
-    padding: 8px 11px;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-  .currency-toggle button.active {
-    background: var(--gold);
-    color: #0b1020;
-  }
-  .btn-primary {
-    flex: 1;
-    border: 0;
-    background: var(--gold);
-    color: #0b1020;
-    font-weight: 800;
-    font-size: 0.88rem;
-    padding: 11px 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  .btn-primary:active { background: var(--gold-dark); transform: scale(0.99); }
-
-  .fetch-row {
-    margin-bottom: 14px;
-  }
-  .btn-fetch {
-    width: 100%;
-    border: 1px solid rgba(96, 165, 250, 0.45);
-    background: rgba(59, 130, 246, 0.14);
-    color: #bfdbfe;
-    font-weight: 800;
-    font-size: 0.86rem;
-    padding: 11px 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .btn-fetch:active { background: rgba(59, 130, 246, 0.28); }
-  .btn-fetch:disabled { opacity: 0.65; cursor: not-allowed; }
-  .fetch-status {
-    margin-top: 6px;
-    font-size: 0.74rem;
-    color: var(--muted);
-    text-align: center;
-    min-height: 16px;
-  }
-  .progress-wrap {
-    display: none;
-    width: 100%;
-    height: 6px;
-    background: var(--card-2);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-top: 6px;
-  }
-  .progress-wrap.show { display: block; }
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, var(--blue), var(--green));
-    transition: width 0.2s ease;
-  }
-
-  .stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-    margin-bottom: 14px;
-  }
-  .stat {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 11px 12px;
-  }
-  .stat .label {
-    font-size: 0.66rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-    margin-bottom: 5px;
-    font-weight: 700;
-  }
-  .stat .value {
-    font-size: 1.05rem;
-    font-weight: 800;
-    line-height: 1.25;
-  }
-  .stat .value.gold { color: var(--gold); }
-  .stat .value.green { color: var(--green); }
-  .stat .value.blue { color: var(--blue); }
-  .stat .sub {
-    font-size: 0.72rem;
-    color: var(--muted);
-    margin-top: 2px;
-  }
-
-  .controls {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 12px;
-  }
-  .controls input, .controls select {
-    width: 100%;
-    background: var(--card);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 11px 12px;
-    border-radius: 10px;
-    font-size: 0.9rem;
-    outline: none;
-  }
-  .controls input:focus, .controls select:focus { border-color: var(--gold); }
-
-  .chips {
-    display: flex;
-    gap: 7px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    margin-bottom: 10px;
-    scrollbar-width: none;
-  }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip {
-    flex: 0 0 auto;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    padding: 7px 12px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .chip.active {
-    background: var(--gold);
-    border-color: var(--gold);
-    color: #0b1020;
-    font-weight: 800;
-  }
-
-  .list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .card-item {
-    display: grid;
-    grid-template-columns: 76px 1fr;
-    gap: 11px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 10px;
-    align-items: start;
-  }
-  .thumb {
-    width: 76px;
-    height: 104px;
-    border-radius: 9px;
-    background: var(--card-2);
-    border: 1px dashed var(--border);
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    text-align: center;
-    font-size: 0.68rem;
-    color: var(--muted);
-    padding: 4px;
-    cursor: pointer;
-    position: relative;
-  }
-  .thumb.has-img { border-style: solid; padding: 0; }
-  .thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .thumb-badge {
-    position: absolute;
-    bottom: 3px;
-    right: 3px;
-    background: rgba(11, 16, 32, 0.85);
-    color: var(--gold);
-    font-size: 0.6rem;
-    padding: 2px 5px;
-    border-radius: 4px;
-    font-weight: 700;
-  }
-  .card-body { min-width: 0; }
-  .card-title {
-    margin: 0;
-    font-size: 0.96rem;
-    font-weight: 800;
-    line-height: 1.2;
-  }
-  .card-meta {
-    margin: 3px 0 6px;
-    font-size: 0.74rem;
-    color: var(--muted);
-  }
-  .tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-bottom: 7px;
-  }
-  .tag {
-    font-size: 0.65rem;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: var(--card-2);
-    border: 1px solid var(--border);
-    color: #cbd5e1;
-  }
-  .tag.rarity {
-    color: var(--gold);
-    border-color: rgba(245, 185, 66, 0.35);
-    background: rgba(245, 185, 66, 0.08);
-  }
-  .price-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    margin-bottom: 8px;
-  }
-  .price-box {
-    background: rgba(11, 16, 32, 0.55);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 5px 7px;
-  }
-  .price-box .p-lbl {
-    font-size: 0.6rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    font-weight: 700;
-  }
-  .price-box .p-val {
-    font-size: 0.76rem;
-    font-weight: 800;
-    margin-top: 1px;
-  }
-  .price-box .p-val.raw { color: var(--green); }
-  .price-box .p-val.psa { color: var(--blue); }
-
-  .card-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .qty-ctrl {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--card-2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 2px;
-  }
-  .qty-ctrl button {
-    width: 26px;
-    height: 26px;
-    border: 0;
-    border-radius: 6px;
-    background: var(--card);
-    color: var(--text);
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .qty-ctrl span {
-    min-width: 18px;
-    text-align: center;
-    font-size: 0.82rem;
-    font-weight: 800;
-  }
-  .mini-btns { display: flex; gap: 6px; }
-  .btn-sm {
-    border: 1px solid var(--border);
-    background: var(--card-2);
-    color: var(--text);
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 6px 9px;
-    border-radius: 7px;
-    cursor: pointer;
-  }
-  .btn-sm.danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
-
-  .bottom-bar {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(11, 16, 32, 0.94);
-    backdrop-filter: blur(8px);
-    border-top: 1px solid var(--border);
-    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    z-index: 20;
-  }
-  .bottom-bar .inner {
-    width: 100%;
-    max-width: 720px;
-    display: flex;
-    gap: 8px;
-  }
-  .bottom-bar button {
-    flex: 1;
-    background: var(--card);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-size: 0.78rem;
-    font-weight: 700;
-    padding: 10px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
-
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 8, 18, 0.82);
-    display: none;
-    align-items: flex-end;
-    justify-content: center;
-    z-index: 50;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal {
-    width: 100%;
-    max-width: 720px;
-    max-height: 92vh;
-    overflow-y: auto;
-    background: var(--card);
-    border-top: 1px solid var(--border);
-    border-radius: 18px 18px 0 0;
-    padding: 16px 14px 24px;
-  }
-  .modal-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 12px;
-  }
-  .modal-head h2 { margin: 0; font-size: 1.05rem; }
-  .close-btn {
-    border: 1px solid var(--border);
-    background: var(--card-2);
-    color: var(--text);
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    font-size: 1.1rem;
-    cursor: pointer;
-  }
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-  }
-  .form-full { grid-column: 1 / -1; }
-  label {
-    display: block;
-    font-size: 0.7rem;
-    color: var(--muted);
-    margin-bottom: 4px;
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-  .modal input, .modal select {
-    width: 100%;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    padding: 10px;
-    border-radius: 9px;
-    font-size: 0.9rem;
-  }
-  .modal-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .btn-cancel {
-    flex: 1;
-    border: 1px solid var(--border);
-    background: var(--card-2);
-    color: var(--text);
-    font-weight: 700;
-    padding: 11px;
-    border-radius: 10px;
-    cursor: pointer;
-  }
-  .empty {
-    text-align: center;
-    padding: 36px 16px;
-    color: var(--muted);
-    background: var(--card);
-    border: 1px dashed var(--border);
-    border-radius: 14px;
-  }
-  input[type="file"].hidden { display: none; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PokéVault Binder</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131a2e;
+      --card-2: #19223c;
+      --border: #263253;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --gold: #f5b942;
+      --gold-dark: #d99b1e;
+      --green: #34d399;
+      --blue: #60a5fa;
+      --blue-dark: #3b82f6;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .app {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px 12px 96px;
+    }
+    .pager-bar {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      background: rgba(19, 26, 46, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+      margin: 12px 0;
+      backdrop-filter: blur(8px);
+    }
+    .pager-btn {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .pager-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .pager-center {
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.25;
+    }
+    .pager-center strong {
+      color: var(--gold);
+      font-size: 14px;
+    }
+    .pager-sub {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pager-sub select, .pager-sub input {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .binder-stage {
+      touch-action: pan-y;
+      min-height: 240px;
+    }
+    .card-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .thumb {
+      width: 78px;
+      min-height: 108px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .card-meta { flex: 1; min-width: 0; }
+    .card-title { font-weight: 700; font-size: 16px; }
+    .card-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--card-2);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+  </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="logo" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
-        <circle cx="12" cy="12" r="9"></circle>
-        <path d="M3 12h6m6 0h6"></path>
-        <circle cx="12" cy="12" r="3"></circle>
-      </svg>
-    </div>
-    <div>
-      <h1>PokéVault <span>Binder</span></h1>
-      <p class="subtitle">Mobile Editable Collection • Auto-Saved Locally</p>
-    </div>
-  </header>
-
-  <div class="action-row">
-    <div class="currency-toggle" role="group" aria-label="Currency">
-      <button id="btnCAD" class="active" type="button">CAD $</button>
-      <button id="btnUSD" type="button">USD $</button>
-    </div>
-    <button id="btnAdd" class="btn-primary" type="button">+ Add Card / Photo</button>
-  </div>
-
-  <div class="fetch-row">
-    <button id="btnFetchPhotos" class="btn-fetch" type="button">🌐 Fetch All Card Photos (TCGdex)</button>
-    <div class="progress-wrap" id="fetchProgressWrap">
-      <div class="progress-bar" id="fetchProgressBar"></div>
-    </div>
-    <div class="fetch-status" id="fetchStatus">Skips cards that already have a photo. Requires internet.</div>
-  </div>
-
-  <div class="stats-grid">
-    <div class="stat">
-      <div class="label">Cards Uploaded / Logged</div>
-      <div class="value gold" id="statQty">0 Cards</div>
-      <div class="sub" id="statEntries">(0 entries)</div>
-    </div>
-    <div class="stat">
-      <div class="label">Full Binder Total</div>
-      <div class="value">626 Cards</div>
-      <div class="sub">across 112 binder pages</div>
-    </div>
-    <div class="stat">
-      <div class="label">Total Raw Value (Low–High)</div>
-      <div class="value green" id="statRaw">$0 – $0</div>
-    </div>
-    <div class="stat">
-      <div class="label">Total PSA 10 High Est.</div>
-      <div class="value blue" id="statPSA">$0</div>
-    </div>
-  </div>
-
-  <div class="controls">
-    <input id="searchInput" type="search" placeholder="Search by card name, set, number (e.g. 158, Mew)" />
-    <select id="subcatFilter">
-      <option value="ALL">All Subcategories</option>
-    </select>
-    <select id="sortSelect">
-      <option value="rarity">Sort: Rarity (Highest → Lowest)</option>
-      <option value="psa">Sort: PSA 10 High (Highest → Lowest)</option>
-      <option value="rawHigh">Sort: Raw High (Highest → Lowest)</option>
-      <option value="name">Sort: Name (A → Z)</option>
-    </select>
-  </div>
-
-  <div class="chips" id="rarityChips"></div>
-
-  <div class="list" id="cardList"></div>
-</div>
-
-<div class="bottom-bar">
-  <div class="inner">
-    <button id="btnExport" type="button">Export JSON</button>
-    <button id="btnImport" type="button">Import JSON</button>
-    <button id="btnReset" type="button">Reset Defaults</button>
-  </div>
-</div>
-
-<input type="file" id="quickPhotoInput" class="hidden" accept="image/*" />
-<input type="file" id="importJsonInput" class="hidden" accept="application/json" />
-
-<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-  <div class="modal">
-    <div class="modal-head">
-      <h2 id="modalTitle">Add Card / Photo</h2>
-      <button class="close-btn" id="btnCloseModal" type="button" aria-label="Close">×</button>
-    </div>
-    <form id="cardForm">
-      <input type="hidden" id="fId" />
-      <div class="form-grid">
-        <div class="form-full">
-          <label for="fName">Card Name</label>
-          <input id="fName" required placeholder="e.g. Mew ex" />
-        </div>
-        <div>
-          <label for="fSet">Set</label>
-          <input id="fSet" required placeholder="e.g. 30th Celebration" />
-        </div>
-        <div>
-          <label for="fNumber">Card Number</label>
-          <input id="fNumber" placeholder="e.g. 158/128" />
-        </div>
-        <div>
-          <label for="fRarity">Rarity</label>
-          <select id="fRarity"></select>
-        </div>
-        <div>
-          <label for="fSubcat">Subcategory</label>
-          <input id="fSubcat" placeholder="e.g. 30th Celebration (30C)" />
-        </div>
-        <div>
-          <label for="fRawLow">Raw Low (USD)</label>
-          <input id="fRawLow" type="number" step="0.01" min="0" value="1.00" />
-        </div>
-        <div>
-          <label for="fRawHigh">Raw High (USD)</label>
-          <input id="fRawHigh" type="number" step="0.01" min="0" value="2.00" />
-        </div>
-        <div>
-          <label for="fPsaHigh">PSA 10 High (USD)</label>
-          <input id="fPsaHigh" type="number" step="0.01" min="0" value="25.00" />
-        </div>
-        <div>
-          <label for="fQty">Quantity</label>
-          <input id="fQty" type="number" min="1" step="1" value="1" />
-        </div>
-        <div class="form-full">
-          <label for="fPhoto">Upload Photo (Optional)</label>
-          <input id="fPhoto" type="file" accept="image/*" />
-        </div>
+  <div class="app">
+    <div class="pager-bar">
+      <button id="prevPageBtn" class="pager-btn" type="button">← Prev</button>
+      <div class="pager-center">
+        <div>Page <strong id="pageNum">1</strong> / <span id="pageTotal">1</span></div>
+        <div id="rangeLabel" style="color:var(--muted);font-size:11px;">Showing 0–0</div>
       </div>
-      <div class="modal-actions">
-        <button class="btn-cancel" id="btnCancelModal" type="button">Cancel</button>
-        <button class="btn-primary" type="submit">Save Card</button>
-      </div>
-    </form>
+      <button id="nextPageBtn" class="pager-btn" type="button">Next →</button>
+    </div>
+
+    <div class="pager-sub">
+      <label>
+        Per page:
+        <select id="pageSizeSelect">
+          <option value="6">6 (2×3 binder)</option>
+          <option value="9" selected>9 (3×3 binder)</option>
+          <option value="12">12</option>
+          <option value="25">25</option>
+        </select>
+      </label>
+      <label>
+        Jump to page:
+        <input id="jumpPageInput" type="number" min="1" value="1" style="width:64px;" />
+      </label>
+    </div>
+
+    <div id="binderStage" class="binder-stage" aria-live="polite"></div>
   </div>
-</div>
 
-<script>
-const STORAGE_KEY = "pokevault_binder_mobile_v2";
-const USD_TO_CAD = 1.37;
+  <div id="toast" class="toast"></div>
 
-const RARITIES = [
-  "Secret / Special Illustration Rare",
-  "Illustration Rare",
-  "Shiny Vault / GX / EX",
-  "VSTAR / V / Double Rare",
-  "Trainer Gallery",
-  "Classic Collection / Promo",
-  "Holo Rare",
-  "Reverse Holo / Trainer",
-  "Common / Uncommon"
-];
+  <script>
+    const PAGER_STATE = { page: 1, pageSize: 9 };
 
-const DEFAULT_CARDS = [
-  { id: "c1", name: "Mew ex", set: "30th Celebration", number: "158/128", rarity: "Secret / Special Illustration Rare", subcat: "30th Celebration (30C)", rawLow: 28, rawHigh: 55, psaHigh: 260, qty: 1, photo: "" },
-  { id: "c2", name: "Mewtwo (Staircase Art)", set: "Illustration Rare", number: "AR", rarity: "Illustration Rare", subcat: "Hits Binder", rawLow: 12, rawHigh: 24, psaHigh: 120, qty: 1, photo: "" },
-  { id: "c3", name: "Totodile", set: "30th Celebration", number: "137/128", rarity: "Illustration Rare", subcat: "30th Celebration (30C)", rawLow: 5, rawHigh: 12, psaHigh: 65, qty: 1, photo: "" },
-  { id: "c4", name: "Chikorita", set: "30th Celebration", number: "133/128", rarity: "Illustration Rare", subcat: "30th Celebration (30C)", rawLow: 5, rawHigh: 12, psaHigh: 65, qty: 1, photo: "" },
-  { id: "c5", name: "Cyndaquil", set: "30th Celebration", number: "135/128", rarity: "Illustration Rare", subcat: "30th Celebration (30C)", rawLow: 6, rawHigh: 14, psaHigh: 75, qty: 1, photo: "" },
-  { id: "c6", name: "Nidorina", set: "30th Celebration", number: "140/128", rarity: "Illustration Rare", subcat: "30th Celebration (30C)", rawLow: 3.5, rawHigh: 8, psaHigh: 45, qty: 1, photo: "" },
-  { id: "c7", name: "Galarian Meowth", set: "30th Celebration", number: "141/128", rarity: "Illustration Rare", subcat: "30th Celebration (30C)", rawLow: 4, rawHigh: 9, psaHigh: 50, qty: 1, photo: "" },
-  { id: "c8", name: "Decidueye GX", set: "Hidden Fates: Shiny Vault", number: "SV47/SV94", rarity: "Shiny Vault / GX / EX", subcat: "Hits Binder", rawLow: 14, rawHigh: 22, psaHigh: 65, qty: 1, photo: "" },
-  { id: "c9", name: "Mewtwo EX", set: "XY Black Star Promo", number: "XY107", rarity: "Shiny Vault / GX / EX", subcat: "XY / BW Era", rawLow: 5, rawHigh: 12, psaHigh: 85, qty: 1, photo: "" },
-  { id: "c10", name: "Lunala GX", set: "Sun & Moon", number: "66/149", rarity: "Shiny Vault / GX / EX", subcat: "Hits Binder", rawLow: 2.5, rawHigh: 5, psaHigh: 35, qty: 1, photo: "" },
-  { id: "c11", name: "Lucario EX", set: "Mega / EX Era", number: "EX", rarity: "Shiny Vault / GX / EX", subcat: "Hits Binder", rawLow: 3, rawHigh: 7, psaHigh: 45, qty: 1, photo: "" },
-  { id: "c12", name: "Gengar ex", set: "30th Celebration", number: "080/128", rarity: "VSTAR / V / Double Rare", subcat: "30th Celebration (30C)", rawLow: 4, rawHigh: 9, psaHigh: 55, qty: 1, photo: "" },
-  { id: "c13", name: "Pikachu ex", set: "30th Celebration", number: "044/128", rarity: "VSTAR / V / Double Rare", subcat: "Pikachu Collection", rawLow: 3.5, rawHigh: 8, psaHigh: 50, qty: 1, photo: "" },
-  { id: "c14", name: "Mewtwo ex", set: "30th Celebration", number: "058/128", rarity: "VSTAR / V / Double Rare", subcat: "30th Celebration (30C)", rawLow: 3, rawHigh: 7, psaHigh: 45, qty: 1, photo: "" },
-  { id: "c15", name: "Mew ex (160 HP)", set: "30th Celebration", number: "30C", rarity: "VSTAR / V / Double Rare", subcat: "30th Celebration (30C)", rawLow: 3, rawHigh: 7, psaHigh: 45, qty: 1, photo: "" },
-  { id: "c16", name: "Origin Forme Palkia VSTAR", set: "Astral Radiance", number: "040/189", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 4, rawHigh: 8, psaHigh: 40, qty: 1, photo: "" },
-  { id: "c17", name: "Origin Forme Palkia V", set: "Astral Radiance", number: "039/189", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 1.5, rawHigh: 3.5, psaHigh: 25, qty: 1, photo: "" },
-  { id: "c18", name: "Galarian Moltres V", set: "Chilling Reign", number: "097/198", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 2, rawHigh: 4.5, psaHigh: 28, qty: 1, photo: "" },
-  { id: "c19", name: "Galarian Articuno V", set: "Chilling Reign", number: "058/198", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 1.5, rawHigh: 3.5, psaHigh: 25, qty: 1, photo: "" },
-  { id: "c20", name: "Regidrago V", set: "Silver Tempest", number: "135/195", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 2, rawHigh: 4.5, psaHigh: 25, qty: 1, photo: "" },
-  { id: "c21", name: "Rhyperior V", set: "Darkness Ablaze", number: "095/189", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 1, photo: "" },
-  { id: "c22", name: "Orbeetle V", set: "Vivid Voltage", number: "020/185", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 1, photo: "" },
-  { id: "c23", name: "Hatterene V", set: "Champion's Path", number: "SWSH055", rarity: "VSTAR / V / Double Rare", subcat: "Hits Binder", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 1, photo: "" },
-  { id: "c24", name: "Flaaffy", set: "Brilliant Stars TG", number: "TG03/TG30", rarity: "Trainer Gallery", subcat: "Hits Binder", rawLow: 2, rawHigh: 4.5, psaHigh: 30, qty: 1, photo: "" },
-  { id: "c25", name: "Pikachu (Base Set Classic)", set: "30th Celebration Classic", number: "58/102", rarity: "Classic Collection / Promo", subcat: "Pikachu Collection", rawLow: 4, rawHigh: 10, psaHigh: 65, qty: 1, photo: "" },
-  { id: "c26", name: "Pikachu (McDonald's 2019)", set: "McDonald's 2019", number: "6/12", rarity: "Classic Collection / Promo", subcat: "Pikachu Collection", rawLow: 5, rawHigh: 14, psaHigh: 85, qty: 1, photo: "" },
-  { id: "c27", name: "Uxie Lv.X", set: "Legends Awakened Classic", number: "146/146", rarity: "Classic Collection / Promo", subcat: "30th Celebration (30C)", rawLow: 6, rawHigh: 14, psaHigh: 75, qty: 1, photo: "" },
-  { id: "c28", name: "Entei (80 HP Promo)", set: "Classic / Promo", number: "34", rarity: "Classic Collection / Promo", subcat: "Hits Binder", rawLow: 2, rawHigh: 5, psaHigh: 35, qty: 2, photo: "" },
-  { id: "c29", name: "Colress (Team Plasma)", set: "BW Plasma Storm", number: "118/135", rarity: "Reverse Holo / Trainer", subcat: "XY / BW Era", rawLow: 5, rawHigh: 10, psaHigh: 65, qty: 1, photo: "" },
-  { id: "c30", name: "Roxie (Reverse Holo)", set: "SM Cosmic Eclipse", number: "205/236", rarity: "Reverse Holo / Trainer", subcat: "XY / BW Era", rawLow: 2, rawHigh: 4, psaHigh: 28, qty: 1, photo: "" },
-  { id: "c31", name: "Cynthia (League Stamp)", set: "SM Ultra Prism", number: "119/156", rarity: "Reverse Holo / Trainer", subcat: "Playable Trainers", rawLow: 1.5, rawHigh: 3.5, psaHigh: 24, qty: 1, photo: "" },
-  { id: "c32", name: "Poké Pad", set: "30th Celebration", number: "126/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 1, photo: "" },
-  { id: "c33", name: "Lugia", set: "30th Celebration", number: "121/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1.5, rawHigh: 3.5, psaHigh: 25, qty: 1, photo: "" },
-  { id: "c34", name: "Reshiram", set: "30th Celebration", number: "018/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 2, photo: "" },
-  { id: "c35", name: "Zekrom", set: "30th Celebration", number: "056/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 1, photo: "" },
-  { id: "c36", name: "Mewtwo", set: "30th Celebration", number: "057/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1.5, rawHigh: 3, psaHigh: 22, qty: 1, photo: "" },
-  { id: "c37", name: "Groudon", set: "30th Celebration", number: "068/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 1, photo: "" },
-  { id: "c38", name: "Dialga", set: "30th Celebration", number: "107/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 2, photo: "" },
-  { id: "c39", name: "Zacian", set: "30th Celebration", number: "108/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.75, rawHigh: 2, psaHigh: 18, qty: 1, photo: "" },
-  { id: "c40", name: "Eevee", set: "30th Celebration", number: "117/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1.5, rawHigh: 3, psaHigh: 24, qty: 1, photo: "" },
-  { id: "c41", name: "Snorlax", set: "30th Celebration", number: "115/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 1.5, rawHigh: 3, psaHigh: 24, qty: 1, photo: "" },
-  { id: "c42", name: "Gholdengo", set: "30th Celebration", number: "080/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.75, rawHigh: 2, psaHigh: 18, qty: 1, photo: "" },
-  { id: "c43", name: "Lucario", set: "30th Celebration", number: "045/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.75, rawHigh: 2, psaHigh: 18, qty: 1, photo: "" },
-  { id: "c44", name: "Hydreigon", set: "30th Celebration", number: "099/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.75, rawHigh: 2, psaHigh: 18, qty: 1, photo: "" },
-  { id: "c45", name: "Kommo-o", set: "30th Celebration", number: "103/128", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.5, rawHigh: 1.5, psaHigh: 16, qty: 1, photo: "" },
-  { id: "c46", name: "Chandelure", set: "30th Celebration", number: "30C", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.75, rawHigh: 2, psaHigh: 18, qty: 1, photo: "" },
-  { id: "c47", name: "Solgaleo", set: "30th Celebration", number: "30C", rarity: "Holo Rare", subcat: "30th Celebration (30C)", rawLow: 0.75, rawHigh: 2, psaHigh: 18, qty: 1, photo: "" },
-  { id: "c48", name: "Darkrai (Trick or Trade)", set: "Trick or Trade 2022", number: "105/189", rarity: "Holo Rare", subcat: "Hits Binder", rawLow: 0.5, rawHigh: 1.25, psaHigh: 15, qty: 1, photo: "" },
-  { id: "c49", name: "Diancie", set: "Astral Radiance", number: "068/189", rarity: "Holo Rare", subcat: "Hits Binder", rawLow: 0.25, rawHigh: 0.75, psaHigh: 14, qty: 1, photo: "" },
-  { id: "c50", name: "Pikachu (30C Variants)", set: "30th Celebration", number: "06–20/30", rarity: "Holo Rare", subcat: "Pikachu Collection", rawLow: 1, rawHigh: 2.5, psaHigh: 20, qty: 12, photo: "" },
-  { id: "c51", name: "Vulpix", set: "30th Celebration", number: "009/128", rarity: "Common / Uncommon", subcat: "30th Celebration (30C)", rawLow: 0.25, rawHigh: 0.75, psaHigh: 12, qty: 1, photo: "" },
-  { id: "c52", name: "Professor's Letter (RH)", set: "XY BREAKthrough", number: "146/162", rarity: "Reverse Holo / Trainer", subcat: "XY / BW Era", rawLow: 0.5, rawHigh: 1.5, psaHigh: 16, qty: 1, photo: "" },
-  { id: "c53", name: "Fiery Torch (RH)", set: "XY Flashfire", number: "89/106", rarity: "Reverse Holo / Trainer", subcat: "XY / BW Era", rawLow: 0.5, rawHigh: 1.5, psaHigh: 16, qty: 1, photo: "" },
-  { id: "c54", name: "Energy Switch (RH)", set: "XY Roaring Skies", number: "89/108", rarity: "Reverse Holo / Trainer", subcat: "XY / BW Era", rawLow: 0.5, rawHigh: 1.5, psaHigh: 16, qty: 1, photo: "" },
-  { id: "c55", name: "Lugia (Silver Tempest)", set: "Silver Tempest", number: "140/195", rarity: "Common / Uncommon", subcat: "Hits Binder", rawLow: 0.5, rawHigh: 1.25, psaHigh: 15, qty: 2, photo: "" }
-];
-
-let state = {
-  cards: loadCards(),
-  currency: "CAD",
-  rarity: "ALL",
-  subcat: "ALL",
-  sort: "rarity",
-  search: "",
-  pendingPhotoCardId: null
-};
-
-function loadCards() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("pokevault_binder_mobile_v1");
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length) return parsed;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1400);
     }
-  } catch (e) {}
-  return structuredClone(DEFAULT_CARDS);
-}
-function saveCards() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cards));
-  } catch (e) {
-    alert("Storage is full — try smaller photos or export a JSON backup.");
-  }
-}
-function fmt(usd) {
-  const rate = state.currency === "CAD" ? USD_TO_CAD : 1;
-  const val = (Number(usd) || 0) * rate;
-  return `$${val.toFixed(2)} ${state.currency}`;
-}
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, m => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-  }[m]));
-}
 
-function cleanQueryName(name) {
-  return String(name || "")
-    .replace(/\([^)]*\)/g, "")
-    .replace(/Lv\.?X/gi, "LV.X")
-    .trim();
-}
-function extractLocalId(numStr) {
-  if (!numStr) return "";
-  const firstPart = String(numStr).split("/")[0].trim();
-  if (/^(AR|EX|30C)$/i.test(firstPart) || firstPart.includes("–") || firstPart.includes("-")) return "";
-  return firstPart.replace(/^0+/, "") || firstPart;
-}
+    // Replace this hook with your existing filtered card array in index.html
+    function getFilteredCards() {
+      return Array.isArray(window.filteredCards)
+        ? window.filteredCards
+        : (Array.isArray(window.CARDS) ? window.CARDS : []);
+    }
 
-async function fetchPhotoFromTCGdex(card) {
-  const qName = cleanQueryName(card.name);
-  if (!qName) return "";
-  const url = `https://api.tcgdex.net/v2/en/cards?name=${encodeURIComponent(qName)}`;
-  const res = await fetch(url);
-  if (!res.ok) return "";
-  const results = await res.json();
-  if (!Array.isArray(results) || !results.length) return "";
+    function renderPagedCards(renderCardFn) {
+      const list = getFilteredCards();
+      const totalPages = Math.max(1, Math.ceil(list.length / PAGER_STATE.pageSize));
+      if (PAGER_STATE.page > totalPages) PAGER_STATE.page = totalPages;
+      if (PAGER_STATE.page < 1) PAGER_STATE.page = 1;
 
-  const withImages = results.filter(r => r && r.image);
-  if (!withImages.length) return "";
+      const start = (PAGER_STATE.page - 1) * PAGER_STATE.pageSize;
+      const slice = list.slice(start, start + PAGER_STATE.pageSize);
 
-  const targetId = extractLocalId(card.number).toLowerCase();
-  if (targetId) {
-    const exactMatch = withImages.find(r => {
-      const lid = String(r.localId || "").toLowerCase();
-      return lid === targetId || lid.replace(/^0+/, "") === targetId;
-    });
-    if (exactMatch) return `${exactMatch.image}/low.webp`;
-  }
+      document.getElementById("pageNum").textContent = PAGER_STATE.page;
+      document.getElementById("pageTotal").textContent = totalPages;
+      document.getElementById("jumpPageInput").max = totalPages;
+      document.getElementById("jumpPageInput").value = PAGER_STATE.page;
+      document.getElementById("rangeLabel").textContent = list.length
+        ? `Cards ${start + 1}–${start + slice.length} of ${list.length}`
+        : "No cards match";
 
-  return `${withImages[0].image}/low.webp`;
-}
+      document.getElementById("prevPageBtn").disabled = PAGER_STATE.page <= 1;
+      document.getElementById("nextPageBtn").disabled = PAGER_STATE.page >= totalPages;
 
-async function fetchAllPhotos() {
-  const btn = document.getElementById("btnFetchPhotos");
-  const status = document.getElementById("fetchStatus");
-  const wrap = document.getElementById("fetchProgressWrap");
-  const bar = document.getElementById("fetchProgressBar");
+      const stage = document.getElementById("binderStage");
+      stage.innerHTML = "";
 
-  const targets = state.cards.filter(c => !c.photo);
-  if (!targets.length) {
-    status.textContent = "All cards already have photos!";
-    return;
-  }
-
-  btn.disabled = true;
-  wrap.classList.add("show");
-  bar.style.width = "0%";
-
-  let fetched = 0;
-  let missed = 0;
-
-  for (let i = 0; i < targets.length; i++) {
-    const c = targets[i];
-    status.textContent = `Fetching ${i + 1} / ${targets.length}: ${c.name}...`;
-    try {
-      const imgUrl = await fetchPhotoFromTCGdex(c);
-      if (imgUrl) {
-        c.photo = imgUrl;
-        fetched++;
-      } else {
-        missed++;
+      if (typeof renderCardFn === "function") {
+        slice.forEach((card, idx) => stage.appendChild(renderCardFn(card, start + idx)));
+        return;
       }
-    } catch (e) {
-      missed++;
-    }
-    const pct = Math.round(((i + 1) / targets.length) * 100);
-    bar.style.width = `${pct}%`;
-    if ((i + 1) % 3 === 0 || i === targets.length - 1) {
-      saveCards();
-      renderList();
-    }
-    await new Promise(r => setTimeout(r, 90));
-  }
 
-  btn.disabled = false;
-  status.textContent = `Done! Added ${fetched} photo${fetched === 1 ? "" : "s"}${missed ? ` (${missed} not found on TCGdex — tap to upload manually)` : ""}.`;
-}
-
-function populateSelects() {
-  const fRarity = document.getElementById("fRarity");
-  fRarity.innerHTML = RARITIES.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join("");
-  refreshSubcatFilter();
-}
-function refreshSubcatFilter() {
-  const sel = document.getElementById("subcatFilter");
-  const cur = state.subcat;
-  const subcats = [...new Set(state.cards.map(c => c.subcat).filter(Boolean))].sort();
-  sel.innerHTML = `<option value="ALL">All Subcategories</option>` +
-    subcats.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-  sel.value = subcats.includes(cur) ? cur : "ALL";
-  state.subcat = sel.value;
-}
-function renderChips() {
-  const wrap = document.getElementById("rarityChips");
-  const all = ["ALL", ...RARITIES];
-  wrap.innerHTML = all.map(r => {
-    const label = r === "ALL" ? "All Cards" : r;
-    const active = state.rarity === r ? "active" : "";
-    return `<button class="chip ${active}" data-rarity="${escapeHtml(r)}" type="button">${escapeHtml(label)}</button>`;
-  }).join("");
-  wrap.querySelectorAll(".chip").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.rarity = btn.dataset.rarity;
-      renderChips();
-      renderList();
-    });
-  });
-}
-
-function renderStats() {
-  const totalQty = state.cards.reduce((s, c) => s + (Number(c.qty) || 1), 0);
-  const rawLow = state.cards.reduce((s, c) => s + (Number(c.rawLow) || 0) * (Number(c.qty) || 1), 0);
-  const rawHigh = state.cards.reduce((s, c) => s + (Number(c.rawHigh) || 0) * (Number(c.qty) || 1), 0);
-  const psa = state.cards.reduce((s, c) => s + (Number(c.psaHigh) || 0) * (Number(c.qty) || 1), 0);
-
-  document.getElementById("statQty").textContent = `${totalQty} Cards`;
-  document.getElementById("statEntries").textContent = `(${state.cards.length} entries)`;
-  document.getElementById("statRaw").textContent = `${fmt(rawLow)} – ${fmt(rawHigh)}`;
-  document.getElementById("statPSA").textContent = fmt(psa);
-}
-
-function getFilteredCards() {
-  const q = state.search.trim().toLowerCase();
-  let list = state.cards.filter(c => {
-    if (state.rarity !== "ALL" && c.rarity !== state.rarity) return false;
-    if (state.subcat !== "ALL" && c.subcat !== state.subcat) return false;
-    if (q) {
-      const hay = `${c.name} ${c.set} ${c.number} ${c.rarity} ${c.subcat}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-  const rank = r => {
-    const i = RARITIES.indexOf(r);
-    return i === -1 ? 99 : i;
-  };
-  list.sort((a, b) => {
-    if (state.sort === "rarity") return rank(a.rarity) - rank(b.rarity) || (b.psaHigh - a.psaHigh);
-    if (state.sort === "psa") return (b.psaHigh || 0) - (a.psaHigh || 0);
-    if (state.sort === "rawHigh") return (b.rawHigh || 0) - (a.rawHigh || 0);
-    return a.name.localeCompare(b.name);
-  });
-  return list;
-}
-
-function renderList() {
-  const wrap = document.getElementById("cardList");
-  const list = getFilteredCards();
-  if (!list.length) {
-    wrap.innerHTML = `<div class="empty">No matching cards. Try clearing a filter or tap <strong>+ Add Card / Photo</strong>.</div>`;
-    return;
-  }
-  wrap.innerHTML = list.map(c => {
-    const imgHtml = c.photo
-      ? `<img src="${escapeHtml(c.photo)}" alt="${escapeHtml(c.name)}" loading="lazy" />`
-      : `<span>Tap to<br/>add photo</span>`;
-    return `
-      <article class="card-item">
-        <div class="thumb ${c.photo ? "has-img" : ""}" data-photo-id="${escapeHtml(c.id)}" title="Upload or change photo">
-          ${imgHtml}
-          <span class="thumb-badge">📷</span>
-        </div>
-        <div class="card-body">
-          <h3 class="card-title">${escapeHtml(c.name)}</h3>
-          <div class="card-meta">${escapeHtml(c.set)}${c.number ? " • #" + escapeHtml(c.number) : ""}</div>
-          <div class="tags">
-            <span class="tag rarity">${escapeHtml(c.rarity)}</span>
-            ${c.subcat ? `<span class="tag">${escapeHtml(c.subcat)}</span>` : ""}
+      slice.forEach((card) => {
+        const row = document.createElement("div");
+        row.className = "card-row";
+        const imgHtml = card.photo
+          ? `<img src="${card.photo}" alt="${card.name || ""}" loading="lazy" />`
+          : `Tap to<br/>add photo`;
+        row.innerHTML = `
+          <div class="thumb">${imgHtml}</div>
+          <div class="card-meta">
+            <div class="card-title">${card.name || "Untitled Card"}</div>
+            <div class="card-sub">${card.set || ""} ${card.number ? "• #" + card.number : ""}</div>
+            <div class="card-sub">Qty: ${card.qty ?? 1} • ${card.rarity || ""}</div>
           </div>
-          <div class="price-grid">
-            <div class="price-box">
-              <div class="p-lbl">Raw Low–High</div>
-              <div class="p-val raw">${fmt(c.rawLow)} – ${fmt(c.rawHigh)}</div>
-            </div>
-            <div class="price-box">
-              <div class="p-lbl">PSA 10 High</div>
-              <div class="p-val psa">${fmt(c.psaHigh)}</div>
-            </div>
-          </div>
-          <div class="card-actions">
-            <div class="qty-ctrl">
-              <button type="button" data-dec="${escapeHtml(c.id)}" aria-label="Decrease quantity">−</button>
-              <span>${Number(c.qty) || 1}</span>
-              <button type="button" data-inc="${escapeHtml(c.id)}" aria-label="Increase quantity">+</button>
-            </div>
-            <div class="mini-btns">
-              <button type="button" class="btn-sm" data-edit="${escapeHtml(c.id)}">Edit</button>
-              <button type="button" class="btn-sm danger" data-del="${escapeHtml(c.id)}">Delete</button>
-            </div>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
-
-  wrap.querySelectorAll("[data-photo-id]").forEach(el => {
-    el.addEventListener("click", () => {
-      state.pendingPhotoCardId = el.dataset.photoId;
-      document.getElementById("quickPhotoInput").click();
-    });
-  });
-  wrap.querySelectorAll("[data-inc]").forEach(el => {
-    el.addEventListener("click", () => changeQty(el.dataset.inc, 1));
-  });
-  wrap.querySelectorAll("[data-dec]").forEach(el => {
-    el.addEventListener("click", () => changeQty(el.dataset.dec, -1));
-  });
-  wrap.querySelectorAll("[data-edit]").forEach(el => {
-    el.addEventListener("click", () => openModal(el.dataset.edit));
-  });
-  wrap.querySelectorAll("[data-del]").forEach(el => {
-    el.addEventListener("click", () => deleteCard(el.dataset.del));
-  });
-}
-
-function changeQty(id, delta) {
-  const c = state.cards.find(x => x.id === id);
-  if (!c) return;
-  c.qty = Math.max(1, (Number(c.qty) || 1) + delta);
-  saveCards();
-  renderStats();
-  renderList();
-}
-function deleteCard(id) {
-  const c = state.cards.find(x => x.id === id);
-  if (!c) return;
-  if (!confirm(`Delete "${c.name}"?`)) return;
-  state.cards = state.cards.filter(x => x.id !== id);
-  saveCards();
-  refreshSubcatFilter();
-  renderStats();
-  renderList();
-}
-
-function openModal(id = null) {
-  const backdrop = document.getElementById("modalBackdrop");
-  const title = document.getElementById("modalTitle");
-  const f = document.getElementById("cardForm");
-  f.reset();
-  if (id) {
-    const c = state.cards.find(x => x.id === id);
-    if (!c) return;
-    title.textContent = "Edit Card";
-    document.getElementById("fId").value = c.id;
-    document.getElementById("fName").value = c.name || "";
-    document.getElementById("fSet").value = c.set || "";
-    document.getElementById("fNumber").value = c.number || "";
-    document.getElementById("fRarity").value = c.rarity || RARITIES[0];
-    document.getElementById("fSubcat").value = c.subcat || "";
-    document.getElementById("fRawLow").value = c.rawLow ?? 0;
-    document.getElementById("fRawHigh").value = c.rawHigh ?? 0;
-    document.getElementById("fPsaHigh").value = c.psaHigh ?? 0;
-    document.getElementById("fQty").value = c.qty ?? 1;
-  } else {
-    title.textContent = "Add Card / Photo";
-    document.getElementById("fId").value = "";
-    document.getElementById("fRarity").value = RARITIES[0];
-    document.getElementById("fSubcat").value = "30th Celebration (30C)";
-  }
-  backdrop.classList.add("open");
-}
-function closeModal() {
-  document.getElementById("modalBackdrop").classList.remove("open");
-}
-
-function readImageAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-document.getElementById("cardForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const id = document.getElementById("fId").value;
-  const photoFile = document.getElementById("fPhoto").files[0];
-  let photoData = null;
-  if (photoFile) {
-    photoData = await readImageAsDataUrl(photoFile);
-  }
-  const payload = {
-    name: document.getElementById("fName").value.trim(),
-    set: document.getElementById("fSet").value.trim(),
-    number: document.getElementById("fNumber").value.trim(),
-    rarity: document.getElementById("fRarity").value,
-    subcat: document.getElementById("fSubcat").value.trim() || "General",
-    rawLow: parseFloat(document.getElementById("fRawLow").value) || 0,
-    rawHigh: parseFloat(document.getElementById("fRawHigh").value) || 0,
-    psaHigh: parseFloat(document.getElementById("fPsaHigh").value) || 0,
-    qty: Math.max(1, parseInt(document.getElementById("fQty").value, 10) || 1)
-  };
-  if (id) {
-    const c = state.cards.find(x => x.id === id);
-    if (c) {
-      Object.assign(c, payload);
-      if (photoData) c.photo = photoData;
+        `;
+        stage.appendChild(row);
+      });
     }
-  } else {
-    state.cards.unshift({
-      id: "c_" + Date.now(),
-      ...payload,
-      photo: photoData || ""
+
+    function goToPage(nextPage, reason = "") {
+      const list = getFilteredCards();
+      const totalPages = Math.max(1, Math.ceil(list.length / PAGER_STATE.pageSize));
+      const clamped = Math.min(Math.max(1, nextPage), totalPages);
+      if (clamped === PAGER_STATE.page) return;
+      PAGER_STATE.page = clamped;
+      renderPagedCards(window.renderBinderCardNode);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (reason) showToast(reason);
+    }
+
+    document.getElementById("prevPageBtn").addEventListener("click", () => goToPage(PAGER_STATE.page - 1));
+    document.getElementById("nextPageBtn").addEventListener("click", () => goToPage(PAGER_STATE.page + 1));
+
+    document.getElementById("pageSizeSelect").addEventListener("change", (e) => {
+      PAGER_STATE.pageSize = Number(e.target.value) || 9;
+      PAGER_STATE.page = 1;
+      renderPagedCards(window.renderBinderCardNode);
     });
-  }
-  saveCards();
-  refreshSubcatFilter();
-  renderStats();
-  renderList();
-  closeModal();
-});
 
-document.getElementById("quickPhotoInput").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file || !state.pendingPhotoCardId) return;
-  const data = await readImageAsDataUrl(file);
-  const c = state.cards.find(x => x.id === state.pendingPhotoCardId);
-  if (c) {
-    c.photo = data;
-    saveCards();
-    renderList();
-  }
-  state.pendingPhotoCardId = null;
-  e.target.value = "";
-});
+    document.getElementById("jumpPageInput").addEventListener("change", (e) => {
+      goToPage(Number(e.target.value) || 1);
+    });
 
-document.getElementById("btnCAD").addEventListener("click", () => {
-  state.currency = "CAD";
-  document.getElementById("btnCAD").classList.add("active");
-  document.getElementById("btnUSD").classList.remove("active");
-  renderStats();
-  renderList();
-});
-document.getElementById("btnUSD").addEventListener("click", () => {
-  state.currency = "USD";
-  document.getElementById("btnUSD").classList.add("active");
-  document.getElementById("btnCAD").classList.remove("active");
-  renderStats();
-  renderList();
-});
-document.getElementById("btnAdd").addEventListener("click", () => openModal(null));
-document.getElementById("btnFetchPhotos").addEventListener("click", fetchAllPhotos);
-document.getElementById("btnCloseModal").addEventListener("click", closeModal);
-document.getElementById("btnCancelModal").addEventListener("click", closeModal);
-document.getElementById("modalBackdrop").addEventListener("click", e => {
-  if (e.target.id === "modalBackdrop") closeModal();
-});
-document.getElementById("searchInput").addEventListener("input", e => {
-  state.search = e.target.value;
-  renderList();
-});
-document.getElementById("subcatFilter").addEventListener("change", e => {
-  state.subcat = e.target.value;
-  renderList();
-});
-document.getElementById("sortSelect").addEventListener("change", e => {
-  state.sort = e.target.value;
-  renderList();
-});
+    // Horizontal swipe support (ignores vertical scrolling)
+    (function enableSwipePaging() {
+      const stage = document.getElementById("binderStage");
+      let startX = 0, startY = 0, tracking = false;
 
-document.getElementById("btnExport").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(state.cards, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "pokevault_binder_backup.json";
-  a.click();
-  URL.revokeObjectURL(a.href);
-});
-document.getElementById("btnImport").addEventListener("click", () => {
-  document.getElementById("importJsonInput").click();
-});
-document.getElementById("importJsonInput").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const parsed = JSON.parse(text);
-    if (!Array.isArray(parsed)) throw new Error("Invalid format");
-    state.cards = parsed;
-    saveCards();
-    refreshSubcatFilter();
-    renderStats();
-    renderList();
-    alert(`Imported ${parsed.length} card entries.`);
-  } catch (err) {
-    alert("Could not import JSON file.");
-  }
-  e.target.value = "";
-});
-document.getElementById("btnReset").addEventListener("click", () => {
-  if (!confirm("Reset binder back to default starter cards? Export JSON first if you want a backup.")) return;
-  state.cards = structuredClone(DEFAULT_CARDS);
-  saveCards();
-  refreshSubcatFilter();
-  renderStats();
-  renderList();
-});
+      stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
 
-populateSelects();
-renderChips();
-renderStats();
-renderList();
-</script>
+      stage.addEventListener("touchend", (e) => {
+        if (!tracking || !e.changedTouches.length) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          if (dx < 0) goToPage(PAGER_STATE.page + 1, "Next page");
+          else goToPage(PAGER_STATE.page - 1, "Previous page");
+        }
+      }, { passive: true });
+    })();
+
+    // Demo fallback if opened standalone without your CARDS array
+    if (!window.CARDS) {
+      window.CARDS = Array.from({ length: 55 }, (_, i) => ({
+        name: `Sample Card #${i + 1}`,
+        set: "Demo Set",
+        number: `${i + 1}/100`,
+        rarity: "Binder Entry",
+        qty: 1
+      }));
+    }
+    renderPagedCards(window.renderBinderCardNode);
+  </script>
 </body>
 </html>
